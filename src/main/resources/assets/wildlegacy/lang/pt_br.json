@@ -1,0 +1,11 @@
+{
+  "itemGroup.wildlegacy": "Wild Legacy",
+  "entity.wildlegacy.elephant": "Elefante",
+  "item.wildlegacy.elephant_spawn_egg": "Ovo de elefante",
+  "item.wildlegacy.elephant_blanket": "Tapete de elefante",
+  "message.wildlegacy.elephant_trust": "O elefante está começando a confiar em você...",
+  "message.wildlegacy.elephant_tamed": "Elefante domesticado!",
+  "message.wildlegacy.elephant_blanket_equipped": "Tapete de elefante equipado!",
+  "message.wildlegacy.elephant_blanket_removed": "Tapete de elefante removido!",
+  "message.wildlegacy.elephant_already_equipped": "Este elefante já está equipado com um tapete."
+}

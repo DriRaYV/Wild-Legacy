@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "LCL",
+    "LLL"
+  ],
+  "key": {
+    "L": "minecraft:leather",
+    "C": "#minecraft:wool_carpets"
+  },
+  "result": {
+    "id": "wildlegacy:elephant_blanket",
+    "count": 1
+  }
+}
