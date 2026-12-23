@@ -10,12 +10,20 @@ import com.geckolib.animation.state.AnimationTest;
 import com.geckolib.util.GeckoLibUtil;
 import com.wildlegacy.entity.ai.goal.ElephantHerdGoal;
 import com.wildlegacy.entity.ai.goal.ElephantSeparationGoal;
+import com.wildlegacy.entity.ai.goal.ElephantWhistleFollowGoal;
+import com.wildlegacy.entity.ai.goal.ElephantCaptiveStayGoal;
 import com.wildlegacy.tag.ModItemTags;
 import com.wildlegacy.item.ModItems;
+import com.wildlegacy.WildLegacy;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -38,8 +46,12 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.decoration.LeashFenceKnotEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -56,6 +68,11 @@ public class ElephantEntity extends TamableAnimal implements GeoEntity, PlayerRi
     private static final int TAME_MAX_ATTEMPTS = 12;
     private static final String TAME_TRUST_DATA_KEY = "TameTrust";
     private static final String BLANKET_DATA_KEY = "HasElephantBlanket";
+    private static final String STRONG_LEASH_DATA_KEY = "HasStrongLeash";
+    private static final String CIRCUS_CAPTIVE_TAG = "wildlegacy_circus_captive";
+    private static final String CIRCUS_RESCUED_TAG = "wildlegacy_circus_rescued";
+    private static final Identifier RESCUE_ADVANCEMENT =
+            Identifier.fromNamespaceAndPath("wildlegacy", "rescue_elephant");
     private static final EntityDataAccessor<Boolean> DATA_HAS_ELEPHANT_BLANKET =
             SynchedEntityData.defineId(
                     ElephantEntity.class,
@@ -63,6 +80,8 @@ public class ElephantEntity extends TamableAnimal implements GeoEntity, PlayerRi
             );
 
     private int tameTrust;
+    private int whistleFollowTicks;
+    private boolean hasStrongLeash;
 
     private final AnimatableInstanceCache cache =
             GeckoLibUtil.createInstanceCache(this);
@@ -110,9 +129,18 @@ public class ElephantEntity extends TamableAnimal implements GeoEntity, PlayerRi
         return TamableAnimal.createAnimalAttributes()
                 .add(Attributes.MAX_HEALTH, 60.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.22)
+                .add(Attributes.STEP_HEIGHT, 1.25)
+                .add(Attributes.WATER_MOVEMENT_EFFICIENCY, 0.8)
                 .add(Attributes.FOLLOW_RANGE, 24.0)
                 .add(Attributes.TEMPT_RANGE, 12.0)
                 .add(Attributes.ATTACK_DAMAGE, 8.0);
+    }
+
+    @Override
+    protected PathNavigation createNavigation(Level level) {
+        GroundPathNavigation navigation = new GroundPathNavigation(this, level);
+        navigation.setCanFloat(true);
+        return navigation;
     }
 
     @Override
@@ -125,13 +153,15 @@ public class ElephantEntity extends TamableAnimal implements GeoEntity, PlayerRi
     protected void registerGoals() {
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.2, true));
-        this.goalSelector.addGoal(2, new BreedGoal(this, 1.0));
-        this.goalSelector.addGoal(3, new ElephantSeparationGoal(this, 4.5, 0.9));
-        this.goalSelector.addGoal(4, new TemptGoal(this, 1.1, this::isFood, false));
-        this.goalSelector.addGoal(5, new ElephantHerdGoal(this, 1.0, 10.0, 7.0, 14.0));
-        this.goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 1.0));
-        this.goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
-        this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(2, new ElephantCaptiveStayGoal(this));
+        this.goalSelector.addGoal(3, new BreedGoal(this, 1.0));
+        this.goalSelector.addGoal(4, new ElephantWhistleFollowGoal(this, 1.2, 5.0, 2.5));
+        this.goalSelector.addGoal(5, new ElephantSeparationGoal(this, 4.5, 0.9));
+        this.goalSelector.addGoal(6, new TemptGoal(this, 1.1, this::isFood, false));
+        this.goalSelector.addGoal(7, new ElephantHerdGoal(this, 1.0, 10.0, 7.0, 14.0));
+        this.goalSelector.addGoal(8, new WaterAvoidingRandomStrollGoal(this, 1.0));
+        this.goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(10, new RandomLookAroundGoal(this));
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
     }
@@ -166,10 +196,168 @@ public class ElephantEntity extends TamableAnimal implements GeoEntity, PlayerRi
     }
 
     @Override
+    public void tick() {
+        super.tick();
+        if (this.whistleFollowTicks > 0) {
+            this.whistleFollowTicks--;
+        }
+
+        if (!this.level().isClientSide()) {
+            ServerLevel serverLevel = (ServerLevel) this.level();
+            if (!this.isCircusCaptive()
+                    && !this.entityTags().contains(CIRCUS_RESCUED_TAG)
+                    && !this.isTame()
+                    && this.isPersistenceRequired()
+                    && this.tickCount % 20 == 0
+                    && this.findNearestFence(serverLevel) != null) {
+                this.addTag(CIRCUS_CAPTIVE_TAG);
+            }
+
+            if (!this.isCircusCaptive()) {
+                return;
+            }
+
+            if (this.getLeashHolder() instanceof ServerPlayer rescuer) {
+                this.completeCircusRescue(rescuer);
+            } else if (!this.isLeashed() && this.tickCount % 20 == 0) {
+                this.attachCaptiveToNearestFence(serverLevel);
+            }
+        }
+    }
+
+    public void followWhistle(int durationTicks) {
+        this.whistleFollowTicks = Math.max(this.whistleFollowTicks, durationTicks);
+    }
+
+    public boolean isFollowingWhistle() {
+        return this.whistleFollowTicks > 0;
+    }
+
+    public boolean isCircusCaptive() {
+        return this.entityTags().contains(CIRCUS_CAPTIVE_TAG);
+    }
+
+    private void completeCircusRescue(ServerPlayer rescuer) {
+        this.removeTag(CIRCUS_CAPTIVE_TAG);
+        this.addTag(CIRCUS_RESCUED_TAG);
+
+        ItemStack reward = new ItemStack(ModItems.PROTECTOR_WHISTLE.get());
+        if (!rescuer.addItem(reward)) {
+            this.spawnAtLocation((ServerLevel) this.level(), reward);
+        }
+
+        AdvancementHolder advancement = ((ServerLevel) rescuer.level())
+                .getServer()
+                .getAdvancements()
+                .get(RESCUE_ADVANCEMENT);
+        if (advancement != null) {
+            boolean awarded = false;
+            for (String criterion : advancement.value().criteria().keySet()) {
+                awarded |= rescuer.getAdvancements().award(advancement, criterion);
+            }
+            WildLegacy.LOGGER.info(
+                    "Circus elephant rescued by {}. Advancement newly awarded: {}",
+                    rescuer.getGameProfile().name(),
+                    awarded
+            );
+        } else {
+            WildLegacy.LOGGER.error(
+                    "Could not find advancement {} while rescuing circus elephant",
+                    RESCUE_ADVANCEMENT
+            );
+        }
+
+        rescuer.sendOverlayMessage(
+                Component.translatable("message.wildlegacy.elephant_rescued")
+        );
+        rescuer.sendSystemMessage(
+                Component.translatable("message.wildlegacy.elephant_rescued")
+        );
+    }
+
+    private void attachCaptiveToNearestFence(ServerLevel level) {
+        BlockPos nearestFence = this.findNearestFence(level);
+
+        if (nearestFence != null) {
+            this.hasStrongLeash = true;
+            this.setLeashedTo(
+                    LeashFenceKnotEntity.getOrCreateKnot(level, nearestFence),
+                    true
+            );
+        }
+    }
+
+    private BlockPos findNearestFence(ServerLevel level) {
+        BlockPos nearestFence = null;
+        double nearestDistance = Double.MAX_VALUE;
+
+        for (BlockPos candidate : BlockPos.withinManhattan(this.blockPosition(), 10)) {
+            if (!level.getBlockState(candidate).is(BlockTags.FENCES)) {
+                continue;
+            }
+
+            double distance = candidate.distToCenterSqr(
+                    this.getX(),
+                    this.getY(),
+                    this.getZ()
+            );
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearestFence = candidate.immutable();
+            }
+        }
+
+        return nearestFence;
+    }
+
+    public void rescueFromCircus(ServerPlayer rescuer) {
+        if (!this.isCircusCaptive()
+                && !this.entityTags().contains(CIRCUS_RESCUED_TAG)
+                && !this.isTame()
+                && this.isPersistenceRequired()) {
+            this.addTag(CIRCUS_CAPTIVE_TAG);
+        }
+
+        if (this.isCircusCaptive()) {
+            this.completeCircusRescue(rescuer);
+        }
+    }
+
+    public void markStrongLeash() {
+        this.hasStrongLeash = true;
+    }
+
+    @Override
+    public void dropLeash() {
+        boolean dropStrongLead = this.hasStrongLeash;
+        this.removeLeash();
+        if (this.level() instanceof ServerLevel serverLevel) {
+            this.spawnAtLocation(
+                    serverLevel,
+                    dropStrongLead
+                            ? ModItems.STRONG_LEAD.get()
+                            : Items.LEAD
+            );
+        }
+    }
+
+    @Override
+    public void onLeashRemoved() {
+        super.onLeashRemoved();
+        this.hasStrongLeash = false;
+    }
+
+    @Override
+    public boolean canBeLeashed() {
+        return true;
+    }
+
+    @Override
     protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
         output.putInt(TAME_TRUST_DATA_KEY, this.tameTrust);
         output.putBoolean(BLANKET_DATA_KEY, this.hasElephantBlanket());
+        output.putBoolean(STRONG_LEASH_DATA_KEY, this.hasStrongLeash);
     }
 
     @Override
@@ -177,6 +365,20 @@ public class ElephantEntity extends TamableAnimal implements GeoEntity, PlayerRi
         super.readAdditionalSaveData(input);
         this.tameTrust = input.getIntOr(TAME_TRUST_DATA_KEY, 0);
         this.setHasElephantBlanket(input.getBooleanOr(BLANKET_DATA_KEY, false));
+        this.hasStrongLeash = input.getBooleanOr(STRONG_LEASH_DATA_KEY, false);
+    }
+
+    @Override
+    public @NonNull InteractionResult interact(
+            Player player,
+            @NonNull InteractionHand hand,
+            @NonNull Vec3 location
+    ) {
+        if (player.getItemInHand(hand).is(Items.LEAD)) {
+            return InteractionResult.PASS;
+        }
+
+        return super.interact(player, hand, location);
     }
 
     @Override

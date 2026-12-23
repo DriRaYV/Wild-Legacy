@@ -1,0 +1,28 @@
+{
+  "parent": "wildlegacy:root",
+  "criteria": {
+    "rescued_elephant": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "announce_to_chat": true,
+    "description": {
+      "translate": "advancement.wildlegacy.rescue_elephant.description"
+    },
+    "frame": "challenge",
+    "icon": {
+      "id": "wildlegacy:protector_whistle"
+    },
+    "show_toast": true,
+    "title": {
+      "translate": "advancement.wildlegacy.rescue_elephant.title"
+    }
+  },
+  "requirements": [
+    [
+      "rescued_elephant"
+    ]
+  ],
+  "sends_telemetry_event": false
+}

@@ -1,0 +1,16 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "frequency": 0.35,
+    "frequency_reduction_method": "default",
+    "salt": 19478623,
+    "separation": 16,
+    "spacing": 40
+  },
+  "structures": [
+    {
+      "structure": "wildlegacy:abandoned_circus",
+      "weight": 1
+    }
+  ]
+}

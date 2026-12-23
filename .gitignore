@@ -1,8 +1,14 @@
 ### Gradle ###
 .gradle
 build/
+/tmp/
 !gradle/wrapper/gradle-wrapper.jar
 !**/src/**/build/
+
+### Logs and JVM crash dumps ###
+*.log
+hs_err_pid*
+replay_pid*
 
 ### IntelliJ IDEA ###
 .idea/

@@ -4,6 +4,7 @@ import com.wildlegacy.entity.ElephantEntity;
 import java.util.Comparator;
 import java.util.EnumSet;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -14,7 +15,7 @@ public class ElephantSeparationGoal extends Goal {
     private final double minimumDistanceSqr;
     private final double speedModifier;
     private @Nullable ElephantEntity nearestElephant;
-    private int pathUpdateDelay;
+    private @Nullable Vec3 destination;
 
     public ElephantSeparationGoal(
             ElephantEntity elephant,
@@ -42,8 +43,18 @@ public class ElephantSeparationGoal extends Goal {
                 .min(Comparator.comparingDouble(this.elephant::distanceToSqr))
                 .orElse(null);
 
-        return this.nearestElephant != null
-                && this.elephant.distanceToSqr(this.nearestElephant) < this.minimumDistanceSqr;
+        if (this.nearestElephant == null
+                || this.elephant.distanceToSqr(this.nearestElephant) >= this.minimumDistanceSqr) {
+            return false;
+        }
+
+        this.destination = DefaultRandomPos.getPosAway(
+                this.elephant,
+                8,
+                4,
+                this.nearestElephant.position()
+        );
+        return this.destination != null;
     }
 
     @Override
@@ -51,47 +62,27 @@ public class ElephantSeparationGoal extends Goal {
         return !this.elephant.isInLove()
                 && this.nearestElephant != null
                 && this.nearestElephant.isAlive()
-                && this.elephant.distanceToSqr(this.nearestElephant) < this.minimumDistanceSqr;
+                && !this.elephant.getNavigation().isDone()
+                && this.elephant.distanceToSqr(this.nearestElephant)
+                < (this.minimumDistance + 0.75) * (this.minimumDistance + 0.75);
     }
 
     @Override
     public void start() {
-        this.pathUpdateDelay = 0;
-    }
-
-    @Override
-    public void tick() {
-        if (this.nearestElephant == null) {
-            return;
-        }
-
-        if (--this.pathUpdateDelay > 0) {
-            return;
-        }
-        this.pathUpdateDelay = this.adjustedTickDelay(10);
-
-        Vec3 away = this.elephant.position().subtract(this.nearestElephant.position());
-        if (away.horizontalDistanceSqr() < 0.01) {
-            away = new Vec3(
-                    this.elephant.getRandom().nextDouble() - 0.5,
-                    0.0,
-                    this.elephant.getRandom().nextDouble() - 0.5
+        if (this.destination != null) {
+            this.elephant.getNavigation().moveTo(
+                    this.destination.x,
+                    this.destination.y,
+                    this.destination.z,
+                    this.speedModifier
             );
         }
-
-        Vec3 destination = this.elephant.position()
-                .add(away.normalize().scale(this.minimumDistance));
-        this.elephant.getNavigation().moveTo(
-                destination.x,
-                this.elephant.getY(),
-                destination.z,
-                this.speedModifier
-        );
     }
 
     @Override
     public void stop() {
         this.nearestElephant = null;
+        this.destination = null;
         this.elephant.getNavigation().stop();
     }
 }
