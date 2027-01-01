@@ -11,7 +11,7 @@
       "translate": "advancement.wildlegacy.root.description"
     },
     "icon": {
-      "id": "wildlegacy:elephant_spawn_egg"
+      "id": "wildlegacy:wild_legacy_icon"
     },
     "show_toast": false,
     "title": {

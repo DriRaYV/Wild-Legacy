@@ -24,6 +24,12 @@ public class ModItems {
                     )
             );
 
+    public static final DeferredItem<Item> WILD_LEGACY_ICON =
+            ITEMS.registerSimpleItem(
+                    "wild_legacy_icon",
+                    properties -> properties.stacksTo(1)
+            );
+
     public static final DeferredItem<Item> ELEPHANT_BLANKET =
             ITEMS.registerSimpleItem(
                     "elephant_blanket",
