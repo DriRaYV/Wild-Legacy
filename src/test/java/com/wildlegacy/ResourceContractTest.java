@@ -114,6 +114,28 @@ class ResourceContractTest {
     }
 
     @Test
+    void everyRecipeCanBeDiscoveredThroughInventory() throws IOException {
+        Path recipes = DATA.resolve("recipe");
+        for (Path file : filesWithExtension(recipes)) {
+            Path relativePath = recipes.relativize(file);
+            String id = "wildlegacy:" + relativePath.toString().replace('\\', '/').replaceFirst("\\.json$", "");
+            JsonObject unlock = readObject(DATA.resolve("advancement/recipes").resolve(relativePath));
+            assertEquals(id, unlock.getAsJsonObject("rewards").getAsJsonArray("recipes").get(0).getAsString());
+            JsonObject criteria = unlock.getAsJsonObject("criteria");
+            for (JsonElement group : unlock.getAsJsonArray("requirements")) {
+                boolean discoverable = false;
+                for (JsonElement key : group.getAsJsonArray()) {
+                    JsonObject criterion = criteria.getAsJsonObject(key.getAsString());
+                    if ("minecraft:inventory_changed".equals(criterion.get("trigger").getAsString())) {
+                        discoverable = true;
+                    }
+                }
+                assertTrue(discoverable, id + " requires more than an inventory change");
+            }
+        }
+    }
+
+    @Test
     void recipesHaveIngredientsAndAResult() throws IOException {
         List<String> failures = new ArrayList<>();
         for (Path recipeFile : filesWithExtension(DATA.resolve("recipe"))) {
