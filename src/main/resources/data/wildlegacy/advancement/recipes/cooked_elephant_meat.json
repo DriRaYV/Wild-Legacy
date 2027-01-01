@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [{ "items": "wildlegacy:raw_elephant_meat" }] }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipes": "wildlegacy:cooked_elephant_meat" }
+    }
+  },
+  "requirements": [["has_ingredient", "has_the_recipe"]],
+  "rewards": { "recipes": ["wildlegacy:cooked_elephant_meat"] }
+}

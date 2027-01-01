@@ -335,7 +335,7 @@ Version 1 is deliberately focused on elephants. Elephant leather and ivory will 
 
 ## License
 
-Wild Legacy is currently distributed under **All Rights Reserved**. See [TEMPLATE_LICENSE.txt](TEMPLATE_LICENSE.txt) for information about the repository template license.
+You may play, study and privately modify Wild Legacy for personal, noncommercial use. Share the official download link. Redistributing the mod or a modified build, even for free, or monetizing it requires prior written permission. See the [Wild Legacy license](LICENSE) and the separate [template license](TEMPLATE_LICENSE.txt).
 
 ---
 
@@ -657,4 +657,4 @@ A versão 1 é focada nos elefantes. Couro e marfim receberão receitas futuras.
 
 ## Licença
 
-Wild Legacy é distribuído como **Todos os direitos reservados**. Consulte [TEMPLATE_LICENSE.txt](TEMPLATE_LICENSE.txt) para informações sobre a licença do template do repositório.
+Você pode jogar, estudar e modificar o Wild Legacy em particular para uso pessoal e sem fins comerciais. Para divulgar, compartilhe o link oficial. Redistribuir o mod ou uma versão modificada, mesmo de graça, ou monetizá-lo exige autorização prévia por escrito. Consulte a [licença do Wild Legacy](LICENSE) e a [licença do template](TEMPLATE_LICENSE.txt).
