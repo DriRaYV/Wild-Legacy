@@ -52,7 +52,7 @@ public class WildLegacy {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> WILD_LEGACY_TAB = CREATIVE_MODE_TABS.register("wild_legacy", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.wildlegacy"))
             .withTabsBefore(CreativeModeTabs.SPAWN_EGGS)
-            .icon(() -> ModItems.ELEPHANT_SPAWN_EGG.get().getDefaultInstance())
+            .icon(() -> ModItems.WILD_LEGACY_ICON.get().getDefaultInstance())
             .displayItems((parameters, output) -> {
                 output.accept(ModItems.ELEPHANT_SPAWN_EGG.get());
                 output.accept(ModItems.ELEPHANT_BLANKET.get());
