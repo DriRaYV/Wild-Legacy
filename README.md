@@ -102,7 +102,7 @@ This compiles the project, runs all JUnit resource contract tests, generates the
 
 The `Verify` GitHub Actions workflow runs automatically for every push and pull request, and can also be started manually from the repository's **Actions** tab. It uploads test and coverage reports even when verification fails, and uploads the built mod when verification succeeds. To prevent unverified changes from being merged, enable branch protection for the main branch and require the **Tests and build (Java 25)** status check.
 
-The finished development JAR is generated under `build/libs/`.
+`ResourceContractTest` checks that each recipe has a matching advancement that can unlock it through an inventory change.
 
 If dependencies become corrupted or outdated:
 
@@ -175,6 +175,16 @@ Happy particles indicate growing trust. The player receives a message when the e
 - Two eligible adults can produce a baby elephant.
 - Baby elephants render at half adult scale.
 - Feeding a baby advances its growth by 120 seconds and heals it.
+
+### Recipe book
+
+Each recipe appears in the recipe book when you obtain the corresponding item. You can unlock it before gathering all the ingredients.
+
+| Item obtained | Recipe unlocked |
+| --- | --- |
+| Leather (`minecraft:leather`) | Elephant Blanket |
+| Lead (`minecraft:lead`) | Strong Lead |
+| Raw Elephant Meat | Cooked Elephant Meat |
 
 ### Elephant Blanket
 
@@ -308,7 +318,7 @@ When used:
 
 ## Creative inventory
 
-All version 1 items are grouped in the dedicated **Wild Legacy** creative tab while remaining available in their appropriate vanilla categories.
+The **Wild Legacy Emblem** is the icon for both the creative tab and the root advancement. The following items appear in the Wild Legacy tab and their respective vanilla categories.
 
 - Elephant Spawn Egg: Spawn Eggs.
 - Elephant Blanket, Strong Lead, and Protector's Whistle: Tools and Utilities.
@@ -428,7 +438,7 @@ Esse comando compila o projeto, executa todos os testes de contrato JUnit, gera 
 
 O workflow `Verify` do GitHub Actions roda automaticamente em todo push e pull request e também pode ser iniciado manualmente pela aba **Actions** do repositório. Ele publica os relatórios mesmo quando a verificação falha e publica o mod compilado quando tudo passa. Para impedir merges sem verificação, ative a proteção da branch principal e torne obrigatório o status **Tests and build (Java 25)**.
 
-O JAR é gerado em `build/libs/`.
+O teste `ResourceContractTest` verifica se cada receita tem um progresso correspondente que permite desbloqueá-la por meio de uma mudança no inventário.
 
 Para atualizar dependências:
 
@@ -499,6 +509,16 @@ Partículas felizes indicam o aumento da confiança. Uma mensagem aparece quando
 - Dois adultos elegíveis podem gerar um filhote.
 - Filhotes aparecem com metade da escala dos adultos.
 - Alimentar um filhote avança seu crescimento em 120 segundos e recupera sua vida.
+
+### Livro de receitas
+
+Cada receita aparece no livro quando você obtém o item correspondente. Você pode desbloqueá-la antes de reunir todos os ingredientes.
+
+| Item obtido | Receita desbloqueada |
+| --- | --- |
+| Couro comum (`minecraft:leather`) | Tapete de Elefante |
+| Laço comum (`minecraft:lead`) | Laço Forte |
+| Carne de elefante crua | Carne de elefante assada |
 
 ### Tapete de Elefante
 
@@ -630,7 +650,7 @@ Ao usar:
 
 ## Inventário criativo
 
-Todos os itens da versão 1 aparecem juntos na aba criativa **Wild Legacy** e continuam disponíveis nas categorias vanilla correspondentes.
+O **Emblema Wild Legacy** é o ícone da aba criativa e do progresso inicial do mod. Os itens abaixo aparecem na aba Wild Legacy e nas respectivas categorias do Minecraft.
 
 - Ovo de Elefante: ovos geradores.
 - Tapete, Laço Forte e Apito: ferramentas e utilidades.
